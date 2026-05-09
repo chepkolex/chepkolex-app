@@ -1,0 +1,59 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+    function incoming() {
+      return request.resource.data;
+    }
+    function existing() {
+      return resource.data;
+    }
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+    function isAdmin() {
+      return isSignedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)) && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == "admin";
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if isOwner(userId);
+      allow update: if isAdmin();
+    }
+
+    match /requests/{requestId} {
+      allow get: if isOwner(existing().userId) || isAdmin();
+      allow list: if isOwner(resource.data.userId) || isAdmin();
+      // App client writes info.
+      allow create: if isOwner(incoming().userId);
+      allow update: if isAdmin();
+    }
+
+    match /chats/{chatId} {
+      allow get: if isOwner(existing().userId) || isAdmin();
+      allow list: if isOwner(resource.data.userId) || isAdmin();
+      allow create: if isOwner(incoming().userId);
+      allow update: if isOwner(existing().userId);
+      allow delete: if isOwner(existing().userId);
+
+      match /messages/{messageId} {
+        allow get: if isOwner(existing().userId) || isAdmin();
+        allow list: if isOwner(resource.data.userId) || isAdmin();
+        allow create: if isOwner(incoming().userId);
+        allow update: if false; // immutable
+      }
+    }
+  }
+}
+

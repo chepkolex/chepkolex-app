@@ -1,0 +1,74 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile with role and premium status",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string" },
+        "isPremium": { "type": "boolean" },
+        "role": { "type": "string", "description": "admin or user" },
+        "createdAt": { "type": "integer" }
+      },
+      "required": ["email", "isPremium", "createdAt"]
+    },
+    "Request": {
+      "title": "Request",
+      "description": "Service request from the web frontend",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "service": { "type": "string" },
+        "input": { "type": "string" },
+        "plan": { "type": "array", "items": { "type": "string" } },
+        "result": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "processing", "executed", "failed"] },
+        "timestamp": { "type": "integer" }
+      },
+      "required": ["userId", "service", "status", "timestamp"]
+    },
+    "Message": {
+      "title": "Message",
+      "description": "Chat message from users/AI",
+      "type": "object",
+      "properties": {
+        "chatId": { "type": "string" },
+        "userId": { "type": "string" },
+        "role": { "type": "string", "enum": ["user", "assistant"] },
+        "content": { "type": "string" },
+        "createdAt": { "type": "integer" }
+      },
+      "required": ["chatId", "userId", "role", "content", "createdAt"]
+    },
+    "Chat": {
+      "title": "Chat",
+      "description": "A chat session",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "createdAt": { "type": "integer" },
+        "updatedAt": { "type": "integer" }
+      },
+      "required": ["userId", "title", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "Store user profiles, roles, and premium status"
+    },
+    "/requests/{requestId}": {
+      "schema": { "$ref": "#/entities/Request" },
+      "description": "Store all automated service requests"
+    },
+    "/chats/{chatId}": {
+      "schema": { "$ref": "#/entities/Chat" },
+      "description": "Store conversations"
+    },
+    "/chats/{chatId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/Message" },
+      "description": "Messages within a conversation"
+    }
+  }
+}
